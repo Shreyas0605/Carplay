@@ -672,12 +672,12 @@ class CarPlayHostActivity : ComponentActivity() {
             @Suppress("DEPRECATION")
             val device = intent.getParcelableExtra<BluetoothDevice>(BluetoothDevice.EXTRA_DEVICE)
                 ?: return
-            val isPhone = try {
-                device.bluetoothClass?.deviceClass == BluetoothClass.Device.PHONE_SMART
-            } catch (_: SecurityException) {
-                false
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED
+            ) {
+                return
             }
-            if (isPhone) reconnectManually()
+            if (device.bluetoothClass?.deviceClass == BluetoothClass.Device.PHONE_SMART) reconnectManually()
         }
     }
 
