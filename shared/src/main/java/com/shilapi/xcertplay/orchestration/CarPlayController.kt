@@ -1628,10 +1628,12 @@ class CarPlayController(
                 it.address
             }
         }
-        return smartPhones.sortedWith(
-            compareByDescending<BluetoothDevice> { it.address in connectedAddresses }
-                .thenBy { it.address },
-        )
+        val byAddress = smartPhones.associateBy { it.address }
+        val lastUsed = appContext
+            .getSharedPreferences(WIRELESS_PHONE_PREFS, Context.MODE_PRIVATE)
+            .getString(KEY_LAST_PHONE, null)
+        return orderWirelessCandidates(byAddress.keys, connectedAddresses, lastUsed)
+            .map { byAddress.getValue(it) }
     }
 
     private fun connectWirelessBluetoothDevices(
@@ -1665,6 +1667,10 @@ class CarPlayController(
                     onTrace = ::debugLog,
                 ).also { csm = it }
                 debugLog("wireless iAP2 CSM channel opened address=${device.address}")
+                appContext.getSharedPreferences(WIRELESS_PHONE_PREFS, Context.MODE_PRIVATE)
+                    .edit()
+                    .putString(KEY_LAST_PHONE, device.address)
+                    .apply()
                 return channel
             } catch (error: Exception) {
                 closeBluetoothBootstrapTransport()
@@ -2024,6 +2030,8 @@ class CarPlayController(
         private const val MEDIA_REMOTE_SEND_TIMEOUT_MILLIS = 2_000L
         private const val HID_REPORT_HOLD_MILLIS = 50L
         private const val IAP2_IPHONE_UUID = "00000000-deca-fade-deca-deafdecacafe"
+        private const val WIRELESS_PHONE_PREFS = "xcertplay-wireless-phone"
+        private const val KEY_LAST_PHONE = "last_address"
         private const val HOTSPOT_START_TIMEOUT_MILLIS = 60_000L
         private const val WIFI_P2P_START_TIMEOUT_MILLIS = 20_000L
         private const val PAIR_TIMEOUT_MILLIS = 5 * 60_000L

@@ -8,7 +8,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 import android.Manifest
+import android.bluetooth.BluetoothClass
+import android.bluetooth.BluetoothDevice
 import android.content.ActivityNotFoundException
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.IntentFilter
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
@@ -658,8 +663,26 @@ class CarPlayHostActivity : ComponentActivity() {
         }
     }
 
+    /** A phone coming back after the retry budget ran out gets a fresh set of attempts. */
+    private val phoneReturnReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action != BluetoothDevice.ACTION_ACL_CONNECTED) return
+            if (!wirelessEnabled || !reconnectExhausted) return
+            @Suppress("DEPRECATION")
+            val device = intent.getParcelableExtra<BluetoothDevice>(BluetoothDevice.EXTRA_DEVICE)
+                ?: return
+            val isPhone = try {
+                device.bluetoothClass?.deviceClass == BluetoothClass.Device.PHONE_SMART
+            } catch (_: SecurityException) {
+                false
+            }
+            if (isPhone) reconnectManually()
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        registerReceiver(phoneReturnReceiver, IntentFilter(BluetoothDevice.ACTION_ACL_CONNECTED))
         IconVectors.preload(applicationContext.resources, HOME_SCREEN_ICONS)
         initializeSessionLog()
         I18n.init(this)
@@ -897,6 +920,7 @@ class CarPlayHostActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        unregisterReceiver(phoneReturnReceiver)
         stopVehicleDiagnostics()
         CarPlayBackgroundSession.audioFocus(this).release(this)
         stopMicrophoneGainTest()
@@ -1512,6 +1536,19 @@ class CarPlayHostActivity : ComponentActivity() {
         micTestRunning = false
         micPeakPercent = 0
         micLevelText = "0%"
+    }
+
+    /** Android 10+ blocks opening a screen from boot unless the app may draw over other apps. */
+    private fun requestBootLaunchAccess() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || Settings.canDrawOverlays(this)) return
+        try {
+            startActivity(
+                Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")),
+            )
+        } catch (error: ActivityNotFoundException) {
+            appendLog("Overlay permission screen is unavailable: ${error.message}")
+            Toast.makeText(this, "Start on boot may not work on this head unit", Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun openSystemBluetoothSettings() {
@@ -4194,6 +4231,7 @@ class CarPlayHostActivity : ComponentActivity() {
                     onCheckedChange = {
                         autoStartOnBoot = it
                         appendLog("Boot auto-start ${if (it) "enabled" else "disabled"}")
+                        if (it) requestBootLaunchAccess()
                     },
                 )
             }
