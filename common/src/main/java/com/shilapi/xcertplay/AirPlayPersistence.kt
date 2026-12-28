@@ -451,6 +451,18 @@ object AirPlayPersistence {
             .apply()
     }
 
+    /** Null until the user picks a theme, which means follow the system. */
+    fun loadDarkTheme(context: Context): Boolean? {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return if (prefs.contains("dark_theme")) prefs.getBoolean("dark_theme", true) else null
+    }
+
+    fun saveDarkTheme(context: Context, dark: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putBoolean("dark_theme", dark)
+            .apply()
+    }
+
     fun loadAutoStartOnBoot(context: Context): Boolean =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .getBoolean(KEY_AUTO_START_ON_BOOT, false)

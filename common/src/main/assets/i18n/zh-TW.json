@@ -10,6 +10,7 @@
   "common.save": "儲存",
 
   "home.open_settings": "開啟設定",
+  "home.toggle_theme": "切換淺色或深色主題",
   "home.starting": "啟動中",
   "home.connected": "已連線",
   "home.connected_detail": "CarPlay 正在執行。手機開始串流後畫面即刻顯示。",

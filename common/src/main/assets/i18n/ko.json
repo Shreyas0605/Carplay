@@ -10,6 +10,7 @@
   "common.save": "저장",
 
   "home.open_settings": "설정 열기",
+  "home.toggle_theme": "밝은/어두운 테마 전환",
   "home.starting": "시작 중",
   "home.connected": "연결됨",
   "home.connected_detail": "CarPlay가 실행 중입니다. iPhone이 스트리밍을 시작하면 바로 영상이 표시됩니다.",

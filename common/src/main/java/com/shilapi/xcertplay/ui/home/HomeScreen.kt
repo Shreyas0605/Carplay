@@ -85,6 +85,8 @@ import com.shilapi.xcertplay.ui.components.LoopLayer
 import com.shilapi.xcertplay.ui.components.RenderThreadLoop
 import com.shilapi.xcertplay.ui.components.StateGlyph
 import com.shilapi.xcertplay.ui.components.StatusPill
+import com.shilapi.xcertplay.ui.components.glass
+import com.shilapi.xcertplay.ui.components.glassBackdrop
 import com.shilapi.xcertplay.ui.components.tabular
 import com.shilapi.xcertplay.ui.i18n.tr
 import com.shilapi.xcertplay.ui.i18n.trOr
@@ -113,18 +115,27 @@ fun HomeScreen(
     logLines: List<ScreenLogLine>,
     onOpenSettings: () -> Unit,
     onRetry: (() -> Unit)? = null,
+    darkTheme: Boolean,
+    onToggleTheme: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
     Column(
         modifier
             .fillMaxSize()
-            .background(scheme.surface)
+            .glassBackdrop()
             .windowInsetsPadding(WindowInsets.safeDrawing),
     ) {
         SmallTopBar(
             title = tr("app.name"),
             actions = {
+                LvIconButton(
+                    icon = if (darkTheme) R.drawable.ic_light_theme else R.drawable.ic_dark_theme,
+                    description = tr("home.toggle_theme"),
+                    onClick = onToggleTheme,
+                    tint = scheme.onSecondaryContainer,
+                    container = scheme.secondaryContainer,
+                )
                 LvIconButton(
                     icon = R.drawable.ic_ms_settings,
                     description = tr("home.open_settings"),
@@ -150,10 +161,17 @@ fun HomeScreen(
                 }
             } else {
                 Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(Space.s3)) {
-                    HeroCard(
-                        timeline, revision, status, wireless, onRetry,
-                        Modifier.fillMaxWidth().widthIn(max = 720.dp).align(Alignment.CenterHorizontally),
-                    )
+                    // Scrolls on short windows so the card cannot push the log off screen.
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .widthIn(max = 720.dp)
+                            .align(Alignment.CenterHorizontally)
+                            .heightIn(max = this@BoxWithConstraints.maxHeight * 0.65f)
+                            .verticalScroll(rememberScrollState()),
+                    ) {
+                        HeroCard(timeline, revision, status, wireless, onRetry, Modifier.fillMaxWidth())
+                    }
                     LogPanel(
                         timeline, revision, debugLogs, logLines,
                         Modifier.weight(1f).fillMaxWidth().widthIn(max = 720.dp).align(Alignment.CenterHorizontally),
@@ -203,9 +221,9 @@ private fun HeroCard(
 
     // No size animation: each animated frame re-measured the log list below the card.
     Surface(
-        modifier = modifier,
+        modifier = modifier.glass(RoundedCornerShape(Radius.xl)),
         shape = RoundedCornerShape(Radius.xl),
-        color = scheme.primaryContainer,
+        color = Color.Transparent,
         contentColor = scheme.onPrimaryContainer,
     ) {
         Column(Modifier.padding(Space.s6), verticalArrangement = Arrangement.spacedBy(Space.s4)) {
@@ -399,7 +417,7 @@ private fun LogPanel(
     val scheme = MaterialTheme.colorScheme
     var view by rememberSaveable { mutableStateOf(if (debugLogs) LogView.DEBUG else LogView.EXCHANGE) }
     LaunchedEffect(debugLogs) { view = if (debugLogs) LogView.DEBUG else LogView.EXCHANGE }
-    Surface(modifier, shape = RoundedCornerShape(Radius.lg), color = scheme.surfaceContainerLowest) {
+    Surface(modifier.glass(RoundedCornerShape(Radius.lg)), shape = RoundedCornerShape(Radius.lg), color = Color.Transparent, contentColor = scheme.onSurface) {
         Column(Modifier.fillMaxSize()) {
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(start = Space.s4, end = Space.s2, top = Space.s2),

@@ -10,6 +10,7 @@
   "common.save": "保存",
 
   "home.open_settings": "設定を開く",
+  "home.toggle_theme": "ライト/ダークテーマを切り替え",
   "home.starting": "起動中",
   "home.connected": "接続済み",
   "home.connected_detail": "CarPlay が起動しています。映像は iPhone の配信開始後すぐに表示されます。",

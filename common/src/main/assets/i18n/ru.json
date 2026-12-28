@@ -10,6 +10,7 @@
   "common.save": "Сохранить",
 
   "home.open_settings": "Открыть настройки",
+  "home.toggle_theme": "Переключить светлую или тёмную тему",
   "home.starting": "Запуск",
   "home.connected": "Подключено",
   "home.connected_detail": "CarPlay работает. Видео появится, как только iPhone начнёт передачу.",

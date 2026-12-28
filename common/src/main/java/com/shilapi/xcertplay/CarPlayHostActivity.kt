@@ -162,6 +162,7 @@ import com.shilapi.xcertplay.ui.theme.LavenderLight
 import com.shilapi.xcertplay.ui.theme.Radius
 import com.shilapi.xcertplay.ui.theme.Space
 import com.shilapi.xcertplay.ui.theme.XcertplayTheme
+import com.shilapi.xcertplay.ui.components.glassBackdrop
 import com.shilapi.xcertplay.vehicle.VehicleDataConfig
 import com.shilapi.xcertplay.vehicle.VehicleDataFeature
 import com.shilapi.xcertplay.vehicle.VehicleLocationProvider
@@ -559,7 +560,7 @@ class CarPlayHostActivity : ComponentActivity() {
     private var menuOpen by mutableStateOf(false)
     private var settingsCategory by mutableStateOf<SettingsCategory?>(null)
     private var settingsTwoPane = false
-    private var darkMode = false
+    private var darkMode by mutableStateOf(false)
     private var activeAirPlaySession: AirPlaySession? = null
     private var activeScreenStreamTypes = mutableSetOf<Int>()
     private var mainStreamActive by mutableStateOf(false)
@@ -686,7 +687,7 @@ class CarPlayHostActivity : ComponentActivity() {
         IconVectors.preload(applicationContext.resources, HOME_SCREEN_ICONS)
         initializeSessionLog()
         I18n.init(this)
-        darkMode = isDarkMode(resources.configuration.uiMode)
+        darkMode = AirPlayPersistence.loadDarkTheme(this) ?: isDarkMode(resources.configuration.uiMode)
         prepareEdgeToEdgeWindow()
         advancedAudioChannelMappingSupported =
             resources.getBoolean(R.bool.config_advanced_audio_channel_mapping)
@@ -901,7 +902,7 @@ class CarPlayHostActivity : ComponentActivity() {
         // Only reached for language changes if `locale` is ever added to configChanges;
         // otherwise the system recreates the activity and onCreate reloads the strings.
         I18n.refresh(this)
-        val nextDarkMode = isDarkMode(newConfig.uiMode)
+        val nextDarkMode = AirPlayPersistence.loadDarkTheme(this) ?: isDarkMode(newConfig.uiMode)
         if (nextDarkMode != darkMode) {
             darkMode = nextDarkMode
             syncAirPlayDarkMode()
@@ -1009,7 +1010,7 @@ class CarPlayHostActivity : ComponentActivity() {
         // Areas without a composable underneath pass touches through to the layers below.
         val compose = ComposeView(this).apply {
             setContent {
-                XcertplayTheme {
+                XcertplayTheme(darkTheme = darkMode) {
                     HostOverlay()
                 }
             }
@@ -2234,6 +2235,15 @@ class CarPlayHostActivity : ComponentActivity() {
         next.start()
     }
 
+    /** Applies to this app and, through night mode, to the CarPlay screen. */
+    private fun toggleTheme() {
+        darkMode = !darkMode
+        AirPlayPersistence.saveDarkTheme(this, darkMode)
+        syncAirPlayDarkMode()
+        styleClusterPreviewControls()
+        applySystemBarAppearance()
+    }
+
     private fun syncAirPlayDarkMode() {
         val session = activeAirPlaySession ?: return
         val night = darkMode
@@ -3069,6 +3079,8 @@ class CarPlayHostActivity : ComponentActivity() {
                     logLines = screenLogs,
                     onOpenSettings = { openSettingsMenu() },
                     onRetry = if (reconnectExhausted) ::reconnectManually else null,
+                    darkTheme = darkMode,
+                    onToggleTheme = ::toggleTheme,
                     // Read in the draw phase only: the fade redraws frames without recomposing.
                     modifier = Modifier.graphicsLayer { alpha = homeAlpha.value },
                 )
@@ -3080,7 +3092,11 @@ class CarPlayHostActivity : ComponentActivity() {
     @Composable
     private fun SettingsScreen() {
         val scheme = MaterialTheme.colorScheme
-        M3Surface(Modifier.fillMaxSize(), color = scheme.surface, contentColor = scheme.onSurface) {
+        M3Surface(
+            Modifier.fillMaxSize().glassBackdrop(),
+            color = androidx.compose.ui.graphics.Color.Transparent,
+            contentColor = scheme.onSurface,
+        ) {
             BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
                 val twoPane = maxWidth >= TWO_PANE_MIN_WIDTH
                 SideEffect { settingsTwoPane = twoPane }

@@ -6,6 +6,7 @@
   "common.choose": "Choose",
   "common.save": "Save",
   "home.open_settings": "Open settings",
+  "home.toggle_theme": "Switch light or dark theme",
   "home.starting": "Starting",
   "home.connected": "Connected",
   "home.connected_detail": "CarPlay is running. Video appears as soon as the phone starts streaming.",

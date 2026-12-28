@@ -327,7 +327,13 @@ fun SettingsGroup(modifier: Modifier = Modifier, content: GroupScope.() -> Unit)
             .fillMaxWidth()
             .padding(horizontal = Space.s4)
             .clip(RoundedCornerShape(Radius.lg))
-            .background(color),
+            .then(
+                if (LocalGroupColor.current == null) {
+                    Modifier.glass(RoundedCornerShape(Radius.lg))
+                } else {
+                    Modifier.background(color)
+                },
+            ),
     ) {
         scope.rows.forEachIndexed { index, row ->
             if (index > 0) HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)

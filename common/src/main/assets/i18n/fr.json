@@ -10,6 +10,7 @@
   "common.save": "Enregistrer",
 
   "home.open_settings": "Ouvrir les paramètres",
+  "home.toggle_theme": "Changer de thème clair ou sombre",
   "home.starting": "Démarrage",
   "home.connected": "Connecté",
   "home.connected_detail": "CarPlay est actif. La vidéo apparaît dès que l'iPhone commence à diffuser.",

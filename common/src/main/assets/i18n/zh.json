@@ -7,6 +7,7 @@
   "common.choose": "选择",
   "common.save": "保存",
   "home.open_settings": "打开设置",
+  "home.toggle_theme": "切换浅色或深色主题",
   "home.starting": "启动中",
   "home.connected": "已连接",
   "home.connected_detail": "CarPlay 正在运行。手机开始推流后画面即刻显示。",

@@ -10,6 +10,7 @@
   "common.save": "Salvar",
 
   "home.open_settings": "Abrir configurações",
+  "home.toggle_theme": "Alternar tema claro ou escuro",
   "home.starting": "Iniciando",
   "home.connected": "Conectado",
   "home.connected_detail": "O CarPlay está em execução. O vídeo aparece assim que o iPhone começar a transmitir.",
