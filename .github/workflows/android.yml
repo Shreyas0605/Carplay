@@ -1,0 +1,71 @@
+name: Android Build
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: >-
+            platform-tools
+            platforms;android-37.0
+            build-tools;36.0.0
+            ndk;28.2.13676358
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Unit tests and debug APKs
+        run: ./gradlew :shared:testDebugUnitTest :common:testDebugUnitTest :mobile:assembleDebug :automotive:assembleDebug --stacktrace
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: debug-apks
+          path: |
+            mobile/build/outputs/apk/debug/*.apk
+            automotive/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+      # Uses your keystore secrets if set, otherwise a throwaway key for this run.
+      - name: Release APKs
+        env:
+          KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          STORE_PW: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          KEY_PW: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          ks="$RUNNER_TEMP/release.jks"
+          if [[ -n "$KEYSTORE_B64" ]]; then
+            printf '%s' "$KEYSTORE_B64" | base64 --decode > "$ks"
+          else
+            STORE_PW="$(openssl rand -hex 16)"; KEY_PW="$STORE_PW"; ALIAS=ci
+            keytool -genkeypair -keystore "$ks" -storepass "$STORE_PW" -keypass "$KEY_PW" \
+              -alias "$ALIAS" -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=ci"
+            echo "::warning::Signed with a temporary key. Uninstall before installing a later build."
+          fi
+          ANDROID_KEYSTORE_PATH="$ks" ANDROID_KEYSTORE_PASSWORD="$STORE_PW" \
+          ANDROID_KEY_ALIAS="$ALIAS" ANDROID_KEY_PASSWORD="$KEY_PW" \
+            ./gradlew :mobile:assembleRelease :automotive:assembleRelease --stacktrace
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-apks
+          path: |
+            mobile/build/outputs/apk/release/*.apk
+            automotive/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+
+      - name: Lint
+        run: ./gradlew :common:lintDebug :mobile:lintDebug :automotive:lintDebug --stacktrace
