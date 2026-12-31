@@ -67,5 +67,19 @@ jobs:
             automotive/build/outputs/apk/release/*.apk
           if-no-files-found: error
 
+      # A bare .apk in the run's Artifacts list, with no zip around it.
+      - name: Name the phone APK
+        run: |
+          set -euo pipefail
+          apks=(mobile/build/outputs/apk/release/*.apk)
+          [[ ${#apks[@]} -eq 1 ]]
+          cp "${apks[0]}" carplay-receiver.apk
+
+      - uses: actions/upload-artifact@v7
+        with:
+          path: carplay-receiver.apk
+          archive: false
+          if-no-files-found: error
+
       - name: Lint
         run: ./gradlew :common:lintDebug :mobile:lintDebug :automotive:lintDebug --stacktrace
