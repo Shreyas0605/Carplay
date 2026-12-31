@@ -75,6 +75,15 @@ jobs:
           [[ ${#apks[@]} -eq 1 ]]
           cp "${apks[0]}" carplay-receiver.apk
 
+      - name: Verify the phone APK is installable
+        run: |
+          set -euo pipefail
+          bt=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          unzip -tq carplay-receiver.apk
+          "$bt/apksigner" verify --verbose carplay-receiver.apk
+          "$bt/aapt2" dump badging carplay-receiver.apk | grep -E "^(package|sdkVersion|minSdkVersion|targetSdkVersion|native-code|testOnly)"
+          sha256sum carplay-receiver.apk
+
       - uses: actions/upload-artifact@v7
         with:
           path: carplay-receiver.apk
